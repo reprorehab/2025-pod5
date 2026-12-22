@@ -1,0 +1,8 @@
+---
+title: "VS Code Setup"
+---
+
+The Week 1 VS Code setup session and R/Markdown practice materials are archived in the root of this repository:
+
+- **Week 1 VS Code Setup (`week1-vscode/`):** Walkthrough notebook (`Set_up.ipynb`), example datasets (`Tulip-dataset.csv`, `Tulip-dataset.xlsm`, `data_export.csv`), and rendered HTML output by Amanda Gahlot ([browse folder on GitHub](https://github.com/reprorehab/2025-pod5/tree/main/week1-vscode), originally from [`amandagahlot/Pod5_Week1_VSCode`](https://github.com/amandagahlot/Pod5_Week1_VSCode)).
+- **Week 1 Practice (`week1-practice/`):** R and R Markdown practice files (`rpractice.r`, `newmarkdown.rmd`, `tulip.csv`, `index.html`) by Amanda Gahlot and Johanna Bayer ([browse folder on GitHub](https://github.com/reprorehab/2025-pod5/tree/main/week1-practice), originally from [`likeajumprope/Practice_Pod5`](https://github.com/likeajumprope/Practice_Pod5)).

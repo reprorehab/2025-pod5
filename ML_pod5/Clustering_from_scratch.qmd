@@ -1,0 +1,351 @@
+---
+title: Clustering from scratch
+---
+
+The aim of k-means clustering is to group a set of data points into k distinct clusters based on their similarity, such that:
+
+- Each cluster has a “center” (called the centroid), which is the average of the data points in that cluster.
+- Data points are assigned to the cluster with the nearest centroid, so items in the same cluster are more similar to each other than to items in other clusters.
+
+
+```{python}
+import numpy as np
+from sklearn.datasets import make_blobs
+from sklearn.preprocessing import StandardScaler
+import matplotlib.pyplot as plt
+from sklearn.cluster import k_means
+import matplotlib.pyplot as plt
+```
+
+1. Let's generate some data:
+
+```{python}
+centers = [[1, 1], [-1, -1], [1, -1]]
+data, labels_true = make_blobs(
+    n_samples=750, centers=centers, cluster_std=0.4, random_state=0
+)
+
+data = StandardScaler().fit_transform(data) # make sure we have clusters that are of roughly equal size 
+
+print(data) 
+data.shape
+```
+
+2. Let's make a simple plot of the data:
+
+```{python}
+fig,ax = plt.subplots()
+ax.scatter(data[:,0], data[:,1])
+plt.show()
+```
+
+The plots clearly shows 3 clusters. Our aim is to identify these three clusters from the image.
+
+### K - means clustering explained
+
+1.	Initialize cluster centroids.
+
+Pick k starting points (“centroids”), usually randomly. These are the initial guesses for the centers of your clusters.
+
+2. Assign points to the nearest centroid.
+
+For each data point, calculate the distance to each centroid (e.g., using Euclidean distance) and assign the point to the closest one.
+
+3. Update the centroids.
+
+Once points are grouped, recalculate the centroid of each cluster — this becomes the new center (mean position) of the cluster.
+
+4.	Repeat steps 3 and 4.
+
+Continue assigning points and updating centroids until:
+
+- The assignments don’t change anymore (algorithm has converged), or
+    
+- You reach a maximum number of iterations.
+
+### 1 Initialize cluster centroids
+
+### Task: Drawing random centroids
+
+1. Copy the code from above to create the data. Recreate the plot.
+
+2. Inspect the data. The data is structured in x-y coordinates: All x coordinates are in column one, the corresponding y coordinates are in column two.
+
+3. Draw three random points from the data to initialize the centroids (you can use the `random` package). Plot them into the plot above,  in red.
+
+::: {.callout-tip title="Solution" collapse="true"}
+
+```{python}
+import random
+
+# Select 3 random rows from data
+indices = random.sample(range(0, 749), 3) #draw 3 random points within range 750
+centroids = data[indices, :] # select those points from the data
+print(centroids)
+
+
+# add to plot
+
+fig,ax = plt.subplots()
+ax.scatter(data[:,0], data[:,1])
+ax.scatter(centroids[:, 0], centroids[:, 1], color='red', s=100, marker='X', label='Centroids')
+plt.show()
+```
+:::
+
+## 2. Assigning points to the nearest centroids.
+
+Now that we have our initial guesses for the centroids, we can go to step 2. 
+
+We will run this step in two nested loops. The aim of this step is to assign each point from `data` to the nearest cluster centroid. 
+
+The first loop runs trough the rows of `data`, selecting one row each. In a second, inner loop, we calculate the distance of the point defined by that row from the three centroids.
+
+### Euclidean distance between two points
+But first we need a measure to evaluate the distance between two data points.
+
+We use the euclidean distance between two vectors $\mathbf{x}, \mathbf{y}$:
+
+$$d(\mathbf{x}, \mathbf{y}) = \sqrt{\sum_{i=1}^{n} (x_i - y_i)^2}$$
+
+### Task: Euclidean distance
+
+Write a function that calculates the euclidean distance between two data points (which are defined by an x and a y coordinate). Run the function to calculate the euclidean distance between the first row of `data` and the first row in `centroids`
+
+::: {.callout-tip title="Solution" collapse="true"}
+```{python}
+def calculate_euclidean_distance(point1, point2):
+    return np.sqrt(np.sum((point1 - point2) ** 2))
+
+calculate_euclidean_distance(data[0], centroids[0])
+
+```
+:::
+
+### Task Inner loop
+
+Write a loop to compare the first row of `data` to all three rows of `centroids`. Compare the outcomes. Save (for example in a list) the  centroid that is the closest to the point defined by the row in data.
+
+::: {.callout-tip title="Solution" collapse="true"}
+```{python}
+results =[]
+for i, entry in enumerate(centroids):
+    distance = calculate_euclidean_distance(data[0], entry)
+    results.append(distance)
+
+closest_index = np.argmin(results)
+
+print(closest_index)
+   
+```
+::: 
+
+### Task: Outer loop
+
+Now put this loop into an outer loop, iterating over data.
+
+::: {.callout-tip title="Solution" collapse="true"}
+```{python}
+
+closest_index = []
+
+for j, row in enumerate(data):
+    results = []
+    for i, entry in enumerate(centroids):
+        distance = calculate_euclidean_distance(row, entry)
+        results.append(distance)
+
+    # Append the index of the centroid closest to this data point
+    closest_index.append(np.argmin(results))
+
+print(closest_index)
+   
+```
+::: 
+
+###  Assigning the points.
+
+Now that we have assigned all points in data to the nearest centroid, we can  color the points based on their assignment to the nearest cluster.
+
+::: {.callout-tip title="Solution" collapse="true"}
+```{python}
+fig,ax = plt.subplots()
+scatter = ax.scatter(data[:, 0], data[:, 1], c=closest_index, cmap='viridis', alpha=0.7)
+ax.scatter(centroids[:, 0], centroids[:, 1], color='red', s=100, marker='X', label='Centroids')
+plt.savefig("imgs/cluster_assignment.png")
+plt.show()
+```
+:::
+
+### 3. Calculate new mean per cluster
+
+We have now assigned all points to these first 3 clusters. Now we calculate the new cluster mean per cluster.
+
+First, we add the vector containing the assignment to the cluster to the data frame.
+
+```{python}
+data = np.column_stack((data, closest_index)) # add closest_index as column
+```
+
+Then we calculate the new means of those clusters.
+
+::: {.callout-tip title="Solution" collapse="true"}
+```{python}
+# Calculate the new_centroids
+
+k = 3  # Number of clusters
+new_centroids =[]
+for i in range(k):
+    #print(i)
+    # Mask data belonging to cluster i
+    cluster_points = data[data[:,2]==float(i)]
+    centroid = cluster_points[:, :2].mean(axis=0)
+    # Compute mean of these points
+    new_centroids.append(centroid)
+print(new_centroids)
+```
+::: 
+
+#### Plot the new centroids
+
+we can now plot the new centroids, by updaing the first plot.
+```{python}
+new_centroids = np.array(new_centroids)  # Convert list to (k, 2) NumPy array
+
+fig, ax = plt.subplots()
+scatter = ax.scatter(data[:, 0], data[:, 1], c=closest_index, cmap='viridis', alpha=0.7)
+
+# Now this works
+ax.scatter(new_centroids[:, 0], new_centroids[:, 1], color='red', s=100, marker='X', label='Centroids')
+
+plt.savefig("imgs/cluster_assignment2.png")
+plt.show()
+```
+
+## Repeat. Reassign the points.
+We now do steps 3 and 4, until the centroids are stable.
+
+
+## Putting it all together:
+```{python}
+import numpy as np
+import matplotlib.pyplot as plt
+import random
+
+# --- Settings ---
+k = 3
+max_iters = 10  # Keep small for now
+
+# --- Use only x,y coordinates (keep it simple) ---
+X = data[:, :2]  # if data has 2 cols already, this is identical
+n = X.shape[0]
+
+# --- 1) Initialize centroids by sampling rows from data ---
+indices = random.sample(range(n), k)
+centroids = X[indices, :].copy()
+
+# --- Distance function (your version) ---
+def calculate_euclidean_distance(point1, point2):
+    return np.sqrt(np.sum((point1 - point2) ** 2))
+
+# Plot helper
+def plot_clusters(X, labels, centroids, i):
+    fig, ax = plt.subplots()
+    scatter = ax.scatter(X[:, 0], X[:, 1], c=labels, cmap='viridis', alpha=0.7)
+    ax.scatter(centroids[:, 0], centroids[:, 1], color='red', s=120, marker='X', label='Centroids')
+    ax.set_title(f"K-means: iteration {i+1}")
+    ax.legend()
+    plt.colorbar(scatter, ax=ax, label="Centroid index")
+    plt.show()
+
+# --- 2) Iterate: assign -> update -> plot ---
+for it in range(max_iters):
+    # Assign each point to nearest centroid (your nested-loop style)
+    closest_index = []
+    for j, row in enumerate(X):
+        distances = [calculate_euclidean_distance(row, c) for c in centroids]
+        closest_index.append(int(np.argmin(distances)))
+    closest_index = np.array(closest_index, dtype=int)
+
+    # Plot current state
+    plot_clusters(X, closest_index, centroids, it)
+
+    # Update centroids
+    new_centroids = []
+    for i in range(k):
+        cluster_points = X[closest_index == i]
+        if cluster_points.size > 0:
+            centroid = cluster_points.mean(axis=0)
+        else:
+            # reinit empty cluster to a random point
+            centroid = X[random.randrange(n)]
+        new_centroids.append(centroid)
+    new_centroids = np.array(new_centroids)
+
+    # Stop if nothing changes
+    if np.allclose(new_centroids, centroids):
+        print(f"Converged after {it+1} iteration(s).")
+        break
+
+    centroids = new_centroids
+
+print(f"Finished after {it+1} iteration(s).")
+print("Final centroids:\n", centroids)
+```
+
+## Evaluation metrics
+
+We have now decided to cluster into 3 clusters. But how do we know that is this the right amount of clusters? 
+We can use a measure called **inertia**, which is the summed distance from all points to their respective cluster centroid:
+
+$$\text{Inertia} = \sum_{i=1}^{k} \sum_{\mathbf{x} \in C_i} \|\mathbf{x} - \boldsymbol{\mu}_i\|^2$$
+
+where:
+
+	•	$C_i$ is the set of points belonging to cluster i
+    
+	•	$\boldsymbol{\mu}_i$ is the centroid of cluster i
+
+## Scikit-learn
+
+First, we make the clustering a bit easier. The [scikit-learn](https://scikit-learn.org/stable/) package allows clustering with a single line of code.
+
+### 1. Install scikit-learn into your .venv
+
+```bash
+pip install -U scikit-learn
+```
+
+### 2. Clustering with scikit-learn
+We repeat the clustering approach from above with one line of code:
+
+```{python}
+centroid, label, inertia = k_means(
+    data, n_clusters=3, n_init="auto", random_state=0
+)
+```
+
+As we can see, the function returns three results: centroids (the location), labels (the assignments) and inertia.
+
+We can now easily loop over this function to find the optimal amount of clusters, by comparing inertia. We then plot the inertia for each loop in an elbow plot:
+
+```{python}
+elbow = list() # list to store interias
+for k in range(9):
+    centroid, label, inertia = k_means(
+            data, n_clusters=k+1, n_init="auto", random_state=0
+    )
+    elbow.append(inertia)
+```
+
+### 3. Generate elbow plot.
+Let's generate an elbow plot  to plot the inertia:
+
+```{python}
+plt.plot(range(1, 10), elbow, marker='o')
+plt.title('Elbow Method')
+plt.xlabel('Number of clusters')
+plt.ylabel('WCSS')
+plt.show()
+```
+

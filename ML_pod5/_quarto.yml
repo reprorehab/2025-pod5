@@ -1,5 +1,6 @@
 project:
   type: website
+  output-dir: _site
 
 website:
   title: "Machine learning from scratch"
@@ -12,18 +13,19 @@ website:
         contents:
           - setup.qmd
           - basic-jupyter.qmd
+          - vscode.qmd
           - task_setup.qmd
       - section: "What is machine learning?"
         contents:
           - ml-overview.qmd
           - types-of-ml.qmd
-      
+          - Regression_from_scratch.qmd
+          - Clustering_from_scratch.qmd
+          - More_clustering_algorithms.qmd
+          - Dimensionality_reduction.qmd
 
 format:
   html:
     theme: cosmo
     css: styles.css
     toc: true
-
-
-
